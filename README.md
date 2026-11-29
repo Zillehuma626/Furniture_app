@@ -54,6 +54,35 @@ restart Expo after changing `.env`.
 To run on an Android emulator use `npm run android`. iOS simulator builds need
 macOS.
 
+## Keeping secrets out
+
+Run this once per clone, right after `git clone`:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+That enables `.githooks/pre-commit`, which refuses to commit `.env` files,
+keys and certificates, and scans staged content for database URIs carrying a
+password, cloud access keys, private key blocks and hardcoded tokens.
+
+It exists because `.gitignore` alone is not enough:
+
+- `.gitignore` only applies to files git is **not already tracking**. Once a
+  file has been committed even once, ignore rules no longer apply to it, and
+  adding a rule later changes nothing.
+- `.gitignore` matches on **path**. A connection string pasted into a `.js`
+  file walks straight past it.
+
+If the hook is ever wrong, `git commit --no-verify` skips it.
+
+Also turn on **Settings → Code security → Push protection** on GitHub. That is
+the server-side backstop: it rejects a push containing a recognised secret even
+if the hook was bypassed or never enabled.
+
+A secret that reaches a commit stays reachable in history even after you delete
+it, so on a public repository treat it as compromised and rotate it.
+
 ## Checks
 
 From `mobile/`:

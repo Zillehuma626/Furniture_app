@@ -18,6 +18,12 @@
 
 set -u
 
+# If the caller pipes this hook's output into something that exits early
+# (`git commit | head`, for instance), writing to the closed pipe raises
+# SIGPIPE. Ignoring it keeps the script alive long enough to reach its
+# `exit 1`, so a refusal is never downgraded into a successful commit.
+trap '' PIPE
+
 RED=''
 BOLD=''
 RESET=''
@@ -72,7 +78,12 @@ scan() {
     if [ -n "$hits" ]; then
         note_block
         printf '  %s:\n' "$description" >&2
-        printf '%s\n' "$hits" | sed 's/^/      /' | cut -c1-160 >&2
+        # Report only file:line. Printing the matched text would copy the
+        # secret into terminal scrollback and CI logs, which is the very
+        # thing this hook exists to prevent. git grep prints
+        # "path:line:content", and repo-relative paths contain no colon,
+        # so the first two fields are the location.
+        printf '%s\n' "$hits" | cut -d: -f1,2 | sed 's/^/      /' >&2
         printf '\n' >&2
     fi
 }
