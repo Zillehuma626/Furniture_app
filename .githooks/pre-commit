@@ -1,0 +1,114 @@
+#!/bin/sh
+#
+# Refuses to commit secrets.
+#
+# .gitignore is not enough on its own, for two reasons:
+#   1. It only applies to files git is NOT already tracking. Once a file has
+#      been committed even once, every ignore rule is ignored for it.
+#   2. It matches on path. A secret pasted into a source file, a config, or a
+#      test fixture sails straight past it.
+#
+# This hook checks what is actually staged, so it catches both.
+#
+# Enable it once per clone:
+#     git config core.hooksPath .githooks
+#
+# To commit anyway (you had better be sure):
+#     git commit --no-verify
+
+set -u
+
+RED=''
+BOLD=''
+RESET=''
+if [ -t 2 ]; then
+    RED=$(printf '\033[31m')
+    BOLD=$(printf '\033[1m')
+    RESET=$(printf '\033[0m')
+fi
+
+blocked=0
+
+note_block() {
+    if [ "$blocked" -eq 0 ]; then
+        printf '%s%sCommit refused: possible secrets staged.%s\n\n' "$RED" "$BOLD" "$RESET" >&2
+    fi
+    blocked=1
+}
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$staged" ]; then
+    exit 0
+fi
+
+# --- 1. Files that should never be committed, by name -----------------------
+for file in $staged; do
+    base=${file##*/}
+    case "$base" in
+        *.example|*.sample|*.template)
+            continue
+            ;;
+        .env|.env.*|*.pem|*.key|*.p12|*.pfx|id_rsa|id_ed25519|*.keystore|*.jks)
+            note_block
+            printf '  %s\n      a file of this kind holds credentials\n\n' "$file" >&2
+            ;;
+    esac
+done
+
+# --- 2. Secret-shaped content, wherever it appears ---------------------------
+# Each entry is: description<TAB>extended-regex
+scan() {
+    description=$1
+    pattern=$2
+
+    # --cached searches the staged content, which is what is about to be
+    # committed. -I skips binary files.
+    # -e marks the pattern explicitly, so one starting with a dash (a private
+    # key header, say) is not mistaken for an option.
+    hits=$(git grep --cached -I -n -E -e "$pattern" -- \
+        ':(exclude)*.example' ':(exclude)*.sample' ':(exclude)*.template' \
+        ':(exclude).githooks/pre-commit' 2>/dev/null) || return 0
+
+    if [ -n "$hits" ]; then
+        note_block
+        printf '  %s:\n' "$description" >&2
+        printf '%s\n' "$hits" | sed 's/^/      /' | cut -c1-160 >&2
+        printf '\n' >&2
+    fi
+}
+
+scan "database URI with an embedded password" \
+     'mongodb(\+srv)?://[^:/?#[:space:]]+:[^@[:space:]]+@'
+scan "database URI with an embedded password" \
+     '(postgres|postgresql|mysql|redis|amqp)://[^:/?#[:space:]]+:[^@[:space:]]+@'
+scan "AWS access key id" \
+     'AKIA[0-9A-Z]{16}'
+scan "private key block" \
+     '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+scan "GitHub token" \
+     'gh[pousr]_[A-Za-z0-9]{30,}'
+scan "Stripe live key" \
+     'sk_live_[0-9a-zA-Z]{20,}'
+scan "Slack token" \
+     'xox[abprs]-[0-9A-Za-z-]{10,}'
+scan "hardcoded signing secret" \
+     '(JWT_SECRET|SECRET_KEY|PRIVATE_TOKEN|API_SECRET)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_+/=-]{16,}'
+
+if [ "$blocked" -ne 0 ]; then
+    cat >&2 <<'EOF'
+What to do:
+  - Move the value into a .env file (already gitignored) and read it from
+    process.env, or into mobile/.env as an EXPO_PUBLIC_ variable.
+  - Put a placeholder in the matching .env.example so others know it exists.
+  - Unstage the file:  git restore --staged <file>
+
+If this is a false positive, commit with:  git commit --no-verify
+
+Remember: a secret that reaches a commit stays in history even after you
+delete it, and on a public repo it should be treated as compromised and
+rotated.
+EOF
+    exit 1
+fi
+
+exit 0
