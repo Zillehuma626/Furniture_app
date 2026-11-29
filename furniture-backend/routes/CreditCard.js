@@ -1,36 +1,51 @@
 const express = require('express');
 const CreditCard = require('../models/Card');
+const { protect } = require('../middleware/auth');
 const router = express.Router();
 
-// Store tokenized credit card information
-router.post('/store', async (req, res) => {
-  const { userId, cardToken } = req.body; // `cardToken` should be provided by a payment processor like Stripe
+/**
+ * Store a tokenized card.
+ *
+ * `cardToken` must come from a payment processor (Stripe and the like).
+ * Raw card numbers and security codes must never be sent here or stored.
+ *
+ * The owner is taken from the verified token, never from the request body,
+ * so a client cannot attach a card to another user's account.
+ */
+router.post('/store', protect, async (req, res) => {
+  const { cardToken } = req.body || {};
 
-  const newCard = new CreditCard({
-    userId,
-    cardToken,
-  });
+  if (typeof cardToken !== 'string' || cardToken.trim() === '') {
+    return res.status(400).json({ message: 'A cardToken is required' });
+  }
 
   try {
+    const newCard = new CreditCard({
+      userId: req.user._id,
+      cardToken: cardToken.trim(),
+    });
+
     await newCard.save();
-    res.status(200).json({ message: 'Credit card information stored successfully' });
+    res.status(201).json({ message: 'Credit card information stored successfully' });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Store card error:', error);
+    res.status(500).json({ message: 'Server error while storing the card' });
   }
 });
 
-// Retrieve stored credit card information (for reference, never store actual card details)
-router.get('/:userId', async (req, res) => {
-  const { userId } = req.params;
-
+/**
+ * List the signed-in user's stored cards.
+ *
+ * This used to be GET /:userId, which let anyone read another user's card
+ * records just by knowing their id. The id now comes from the token.
+ */
+router.get('/', protect, async (req, res) => {
   try {
-    const creditCard = await CreditCard.findOne({ userId });
-    if (!creditCard) {
-      return res.status(404).json({ message: 'No credit card information found' });
-    }
-    res.status(200).json(creditCard);
+    const cards = await CreditCard.find({ userId: req.user._id });
+    res.status(200).json(cards);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Fetch cards error:', error);
+    res.status(500).json({ message: 'Server error while fetching cards' });
   }
 });
 
