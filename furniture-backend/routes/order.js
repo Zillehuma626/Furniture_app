@@ -67,4 +67,26 @@ router.post("/", protect, async (req, res) => {
   }
 });
 
+/**
+ * The signed-in user's order history, newest first.
+ *
+ * Scoped to req.user, so one account can never read another's orders.
+ * The Flutter app had an "Order History" row that only showed a snackbar;
+ * there was no route behind it.
+ */
+router.get("/", protect, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 50, 100);
+
+    const orders = await Order.find({ userId: req.user._id })
+      .sort({ createdAt: -1 })
+      .limit(limit);
+
+    res.status(200).json(orders);
+  } catch (error) {
+    console.error("Fetch orders error:", error);
+    res.status(500).json({ error: "Server error while fetching orders" });
+  }
+});
+
 module.exports = router;

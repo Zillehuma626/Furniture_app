@@ -2,6 +2,7 @@ const express = require("express");
 const User = require("../models/User.js");
 const jwt = require("jsonwebtoken");
 const { body, validationResult } = require("express-validator");
+const { protect } = require("../middleware/auth");
 const router = express.Router();
 
 /**
@@ -113,5 +114,59 @@ router.post("/login", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+/**
+ * Update the signed-in user's own profile.
+ *
+ * The Flutter edit screen only wrote to SharedPreferences, so changes never
+ * reached the server and vanished on reinstall. The id comes from the token,
+ * so one account cannot edit another.
+ *
+ * Email is accepted but checked for uniqueness, because it is the sign-in
+ * identifier. There is no verification step, so a typo here means signing in
+ * with the new address from then on.
+ */
+router.put(
+  "/me",
+  protect,
+  [
+    body("name").optional().trim().notEmpty().withMessage("Name cannot be empty"),
+    body("email").optional().isEmail().withMessage("Enter a valid email address"),
+    body("phone").optional().trim(),
+    body("address").optional().trim(),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    try {
+      const { name, email, phone, address } = req.body || {};
+
+      if (email && email !== req.user.email) {
+        const taken = await User.findOne({ email, _id: { $ne: req.user._id } });
+        if (taken) {
+          return res.status(400).json({ message: "That email is already in use" });
+        }
+        req.user.email = email;
+      }
+
+      if (name !== undefined) req.user.name = name;
+      if (phone !== undefined) req.user.phone = phone;
+      if (address !== undefined) req.user.address = address;
+
+      await req.user.save();
+
+      res.status(200).json({
+        message: "Profile updated",
+        user: publicUser(req.user),
+      });
+    } catch (err) {
+      console.error("Update profile error:", err);
+      res.status(500).json({ message: "Server error while updating the profile" });
+    }
+  }
+);
 
 module.exports = router;
