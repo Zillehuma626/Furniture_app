@@ -1,54 +1,48 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const Order = require("../models/Order");
+const { protect } = require("../middleware/auth");
 const router = express.Router();
 
-// Place order
-router.post("/", async (req, res) => {
-  console.log("🚀 New POST /orders request received");
-  console.log("Headers:", req.headers);
-  console.log("Raw body:", req.body);
-
+/**
+ * Place an order.
+ *
+ * `protect` puts the authenticated user on req.user. The owner of the order
+ * is taken from there and never from the request body, so a client cannot
+ * place an order on another user's behalf by sending their id.
+ */
+router.post("/", protect, async (req, res) => {
   try {
-    const {
-      userId,
-      name,
-      email,
-      phone,
-      address,
-      paymentMethod,
-      totalPrice,
-      items
-    } = req.body || {};
+    const { name, email, phone, address, paymentMethod, totalPrice, items } =
+      req.body || {};
 
-    if (!req.body) {
-      console.error("❌ req.body is undefined");
-      return res.status(400).json({ error: "Request body is empty" });
-    }
-
-    // Validate userId
-    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-      console.error("❌ Invalid userId:", userId);
-      return res.status(400).json({ error: "Invalid or missing userId" });
-    }
-
-    // Validate items
-    if (!items || items.length === 0) {
-      console.error("❌ No items provided in order");
+    if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: "No items in the order" });
     }
 
-    // Validate each productId
-    for (let item of items) {
-      if (!item.productId || !mongoose.Types.ObjectId.isValid(item.productId)) {
-        console.error("❌ Invalid productId:", item.productId);
-        return res.status(400).json({ error: `Invalid productId: ${item.productId}` });
+    for (const item of items) {
+      // Product ids are catalogue slugs such as "luxury-sofa", not ObjectIds.
+      if (typeof item.productId !== "string" || item.productId.trim() === "") {
+        return res.status(400).json({ error: "Every item needs a productId" });
+      }
+      if (typeof item.name !== "string" || item.name.trim() === "") {
+        return res
+          .status(400)
+          .json({ error: `Missing name for item ${item.productId}` });
+      }
+      if (typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0) {
+        return res
+          .status(400)
+          .json({ error: `Invalid price for item ${item.productId}` });
+      }
+      if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+        return res
+          .status(400)
+          .json({ error: `Invalid quantity for item ${item.productId}` });
       }
     }
 
-    // Build order
     const newOrder = new Order({
-      userId: new mongoose.Types.ObjectId(userId),
+      userId: req.user._id,
       name,
       email,
       phone,
@@ -56,19 +50,19 @@ router.post("/", async (req, res) => {
       paymentMethod,
       totalPrice,
       items: items.map((item) => ({
-        productId: new mongoose.Types.ObjectId(item.productId),
+        productId: item.productId,
         name: item.name,
         price: item.price,
-        quantity: item.quantity
-      }))
+        quantity: item.quantity,
+      })),
     });
 
     const savedOrder = await newOrder.save();
-    console.log("✅ Order saved successfully:", savedOrder._id);
+    console.log("Order saved:", savedOrder._id.toString());
 
     res.status(201).json(savedOrder);
   } catch (error) {
-    console.error("🔥 Order save error:", error);
+    console.error("Order save error:", error);
     res.status(500).json({ error: "Server error while placing order" });
   }
 });

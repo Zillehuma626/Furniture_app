@@ -45,7 +45,7 @@ export default function CheckoutScreen() {
       Alert.alert('Card payment unavailable', 'Credit card payments are not connected in the Expo version yet.');
       return;
     }
-    if (!token || !user?.id) {
+    if (!token) {
       Alert.alert('Sign in required', 'You must be logged in to place an order.');
       return;
     }
@@ -58,7 +58,6 @@ export default function CheckoutScreen() {
     try {
       // The token is attached by the HTTP layer; a 401 clears the session.
       await submitOrder({
-        userId: user.id,
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),

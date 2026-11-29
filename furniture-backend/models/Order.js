@@ -1,10 +1,14 @@
 // models/Order.js
 const mongoose = require("mongoose");
  const orderItemSchema = new mongoose.Schema({
-  productId: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true }, // 👈 expects ObjectId
+  // Catalogue slug such as "luxury-sofa". The catalogue currently lives in
+  // the app, so this is not an ObjectId reference into the products
+  // collection. Switch it back to an ObjectId ref once products are seeded
+  // into MongoDB and the app reads them from GET /api/products.
+  productId: { type: String, required: true, trim: true },
   name: { type: String, required: true },
-  price: { type: Number, required: true },
-  quantity: { type: Number, required: true }
+  price: { type: Number, required: true, min: 0 },
+  quantity: { type: Number, required: true, min: 1 }
 });
 const orderSchema = new mongoose.Schema({
   userId: {
