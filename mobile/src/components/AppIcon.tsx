@@ -41,6 +41,11 @@ const icons = {
     android: 'arrow_forward',
     web: 'arrow_forward',
   },
+  card: {
+    ios: 'creditcard.fill',
+    android: 'credit_card',
+    web: 'credit_card',
+  },
 } as const;
 
 export type AppIconName = keyof typeof icons;

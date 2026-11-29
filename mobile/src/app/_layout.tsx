@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
+import { CardsProvider } from '../context/CardsContext';
 import { CartProvider } from '../context/CartContext';
 import { colors } from '../constants/theme';
 
@@ -60,7 +61,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <CartProvider>
-          <Navigation />
+          <CardsProvider>
+            <Navigation />
+          </CardsProvider>
         </CartProvider>
       </AuthProvider>
     </SafeAreaProvider>
