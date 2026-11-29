@@ -1,99 +1,87 @@
+import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
+  useRef,
   useState,
 } from 'react';
-import { postApi } from '../services/api';
+import { Alert } from 'react-native';
+import { configureAuthBridge } from '../services/http';
+import * as authApi from '../services/auth';
+import { userSchema, type User } from '../services/schemas';
 
-export type UserProfile = {
-  id?: string;
-  name: string;
-  email: string;
-  phone?: string;
-  address?: string;
-};
+const TOKEN_KEY = 'mosfurex-token';
+const USER_KEY = 'mosfurex-user';
+
+export type UserProfile = User;
 
 type AuthContextValue = {
   token: string | null;
   user: UserProfile | null;
   isReady: boolean;
+  isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (user: UserProfile & { password: string }) => Promise<void>;
+  signUp: (input: authApi.Registration) => Promise<void>;
   signOut: () => Promise<void>;
   updateUser: (user: UserProfile) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-async function authenticate(
-  path: 'login' | 'register',
-  values: Record<string, string>,
-): Promise<{ token: string; user: UserProfile }> {
-  const payload = await postApi(`/users/${path}`, values);
-  if (typeof payload !== 'object' || payload === null || !('token' in payload)) {
-    throw new Error('The server returned an invalid authentication response.');
-  }
-  const token = payload.token;
-  const responseUser =
-    'user' in payload && typeof payload.user === 'object' && payload.user !== null
-      ? payload.user
-      : null;
-  if (typeof token !== 'string' || !responseUser) {
-    throw new Error('The server returned an invalid authentication response.');
-  }
-
-  return {
-    token,
-    user: {
-      id: 'id' in responseUser && typeof responseUser.id === 'string' ? responseUser.id : undefined,
-      name: 'name' in responseUser && typeof responseUser.name === 'string' ? responseUser.name : '',
-      email:
-        'email' in responseUser && typeof responseUser.email === 'string'
-          ? responseUser.email
-          : values.email,
-      phone:
-        'phone' in responseUser && typeof responseUser.phone === 'string'
-          ? responseUser.phone
-          : undefined,
-      address:
-        'address' in responseUser && typeof responseUser.address === 'string'
-          ? responseUser.address
-          : undefined,
-    },
-  };
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isReady, setIsReady] = useState(false);
 
+  // The HTTP layer reads the token through a ref so it always sees the
+  // current value rather than one captured when the bridge was registered.
+  const tokenRef = useRef<string | null>(null);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
+
+  const clearSession = useCallback(async () => {
+    await Promise.all([
+      SecureStore.deleteItemAsync(TOKEN_KEY),
+      SecureStore.deleteItemAsync(USER_KEY),
+    ]);
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  const saveSession = useCallback(
+    async (credentials: { token: string; user: UserProfile }) => {
+      await Promise.all([
+        SecureStore.setItemAsync(TOKEN_KEY, credentials.token),
+        SecureStore.setItemAsync(USER_KEY, JSON.stringify(credentials.user)),
+      ]);
+      setToken(credentials.token);
+      setUser(credentials.user);
+    },
+    [],
+  );
+
+  // Restore a saved session on launch.
   useEffect(() => {
     async function restoreSession() {
       try {
         const [savedToken, savedUser] = await Promise.all([
-          SecureStore.getItemAsync('mosfurex-token'),
-          SecureStore.getItemAsync('mosfurex-user'),
+          SecureStore.getItemAsync(TOKEN_KEY),
+          SecureStore.getItemAsync(USER_KEY),
         ]);
+
         if (savedToken && savedUser) {
-          const parsedUser: unknown = JSON.parse(savedUser);
-          if (
-            typeof parsedUser === 'object' &&
-            parsedUser !== null &&
-            'name' in parsedUser &&
-            typeof parsedUser.name === 'string' &&
-            'email' in parsedUser &&
-            typeof parsedUser.email === 'string'
-          ) {
+          const parsed = userSchema.safeParse(JSON.parse(savedUser));
+          if (parsed.success) {
             setToken(savedToken);
-            setUser({
-              id: 'id' in parsedUser && typeof parsedUser.id === 'string' ? parsedUser.id : undefined,
-              name: parsedUser.name,
-              email: parsedUser.email,
-              phone: 'phone' in parsedUser && typeof parsedUser.phone === 'string' ? parsedUser.phone : undefined,
-              address: 'address' in parsedUser && typeof parsedUser.address === 'string' ? parsedUser.address : undefined,
-            });
+            setUser(parsed.data);
+          } else {
+            // Stored profile no longer matches the shape we expect.
+            await clearSession();
           }
         }
       } catch (error) {
@@ -104,40 +92,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     void restoreSession();
-  }, []);
+  }, [clearSession]);
 
-  async function saveSession(credentials: { token: string; user: UserProfile }) {
-    await Promise.all([
-      SecureStore.setItemAsync('mosfurex-token', credentials.token),
-      SecureStore.setItemAsync('mosfurex-user', JSON.stringify(credentials.user)),
-    ]);
-    setToken(credentials.token);
-    setUser(credentials.user);
-  }
+  // Give the HTTP layer the token, and a way to tell us the server rejected it.
+  useEffect(() => {
+    let expiring = false;
 
-  const value: AuthContextValue = {
-    token,
-    user,
-    isReady,
-    signIn: async (email, password) => {
-      await saveSession(await authenticate('login', { email, password }));
-    },
-    signUp: async ({ name, email, password, phone }) => {
-      await authenticate('register', { name, email, password, phone: phone ?? '' });
-    },
-    signOut: async () => {
-      await Promise.all([
-        SecureStore.deleteItemAsync('mosfurex-token'),
-        SecureStore.deleteItemAsync('mosfurex-user'),
-      ]);
-      setToken(null);
-      setUser(null);
-    },
-    updateUser: async (updatedUser) => {
-      await SecureStore.setItemAsync('mosfurex-user', JSON.stringify(updatedUser));
-      setUser(updatedUser);
-    },
-  };
+    configureAuthBridge({
+      getToken: () => tokenRef.current,
+      onUnauthorized: () => {
+        // The backend signs tokens with a 1 hour expiry and offers no refresh
+        // route, so a 401 on a stored token means the session is simply over.
+        if (expiring || tokenRef.current === null) {
+          return;
+        }
+        expiring = true;
+        void clearSession().finally(() => {
+          expiring = false;
+          Alert.alert('Session expired', 'Please sign in again.');
+          router.replace('/login');
+        });
+      },
+    });
+
+    return () => configureAuthBridge(null);
+  }, [clearSession]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      token,
+      user,
+      isReady,
+      isAuthenticated: token !== null,
+
+      signIn: async (email, password) => {
+        const response = await authApi.login({ email, password });
+        await saveSession({
+          token: response.token,
+          user: { ...response.user, email: response.user.email || email },
+        });
+      },
+
+      // Registering does not start a session - the user is sent to login.
+      signUp: async (input) => {
+        await authApi.register(input);
+      },
+
+      signOut: clearSession,
+
+      updateUser: async (updatedUser) => {
+        await SecureStore.setItemAsync(USER_KEY, JSON.stringify(updatedUser));
+        setUser(updatedUser);
+      },
+    }),
+    [token, user, isReady, saveSession, clearSession],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -15,7 +15,8 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { colors } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { postApi } from '../services/api';
+// Aliased: this screen already has a local `placeOrder` submit handler.
+import { placeOrder as submitOrder } from '../services/orders';
 
 type PaymentMethod = 'COD' | 'CreditCard';
 
@@ -48,10 +49,15 @@ export default function CheckoutScreen() {
       Alert.alert('Sign in required', 'You must be logged in to place an order.');
       return;
     }
+    if (items.length === 0) {
+      Alert.alert('Cart is empty', 'Add something to your cart before checking out.');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      await postApi('/orders', {
+      // The token is attached by the HTTP layer; a 401 clears the session.
+      await submitOrder({
         userId: user.id,
         name: name.trim(),
         email: email.trim(),
@@ -65,7 +71,7 @@ export default function CheckoutScreen() {
           price,
           quantity,
         })),
-      }, token);
+      });
       clearCart();
       router.replace('/order-confirmation');
     } catch (error) {
