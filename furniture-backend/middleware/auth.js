@@ -38,4 +38,20 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+/**
+ * Allows only admins through. Must be used after `protect`.
+ *
+ * No user is an admin by default. To grant it, set the role in MongoDB:
+ *   db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
+ */
+const requireAdmin = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Not authorized" });
+  }
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  return next();
+};
+
+module.exports = { protect, requireAdmin };

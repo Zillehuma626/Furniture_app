@@ -4,6 +4,25 @@ const jwt = require("jsonwebtoken");
 const { body, validationResult } = require("express-validator");
 const router = express.Router();
 
+/**
+ * Access tokens are bearer tokens with no refresh route, so a short life
+ * meant users were signed out every hour. 7 days is the usual tradeoff for
+ * a mobile app storing the token in the device keychain. Override with
+ * JWT_EXPIRES_IN. Shorten it again if you add refresh tokens.
+ */
+const TOKEN_TTL = process.env.JWT_EXPIRES_IN || "7d";
+
+/** The user fields the app is allowed to see. Never includes the password. */
+function publicUser(user) {
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    address: user.address,
+  };
+}
+
 // ==================== REGISTER ====================
 router.post(
   "/register",
@@ -38,14 +57,14 @@ router.post(
       const token = jwt.sign(
         { userId: user._id },
         process.env.JWT_SECRET,
-        { expiresIn: "1h" }
+        { expiresIn: TOKEN_TTL }
       );
 
       res.status(201).json({
         message: "User registered successfully",
         token,
         userId: user._id.toString(),
-        user: { id: user._id, name: user.name, email: user.email, phone: user.phone, address: user.address },
+        user: publicUser(user),
       });
     } catch (err) {
       console.error("Register error:", err);
@@ -57,35 +76,37 @@ router.post(
 // ==================== LOGIN ====================
 router.post("/login", async (req, res) => {
   const { email, password } = req.body || {};
-  try {
-    console.log("Login request:", req.body);
 
-    // explicitly include password in query
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({ message: "Email and password are required" });
+  }
+
+  try {
+    // The request body was being logged in full, which wrote every user's
+    // plaintext password into the server log.
     const user = await User.findOne({ email }).select("+password");
     if (!user) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
-    // compare passwords
     const isMatch = await user.comparePassword(password);
-    console.log("Password valid:", isMatch);
-
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
-    // generate token
     const token = jwt.sign(
       { userId: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: TOKEN_TTL }
     );
 
+    // Previously returned only id, name and email, so phone and address came
+    // back empty on the profile screen after signing in.
     res.status(200).json({
       message: "Login successful",
       token,
       userId: user._id.toString(),
-      user: { id: user._id, name: user.name, email: user.email },
+      user: publicUser(user),
     });
   } catch (err) {
     console.error("Login error:", err);

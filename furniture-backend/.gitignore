@@ -1,0 +1,11 @@
+# Secrets. Never commit the real .env - use .env.example as the template.
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+npm-debug.*
