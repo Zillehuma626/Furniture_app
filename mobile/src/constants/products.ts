@@ -1,13 +1,35 @@
 import type { ImageSourcePropType } from 'react-native';
+import type { AppIconName } from '../components/AppIcon';
 
 export type FurnitureProduct = {
   id: string;
   name: string;
+  /**
+   * Undefined when the repo has no photo for this product. The Flutter app
+   * referenced assets that were never added (table.jpeg, chairs.jpg, beds.jpg,
+   * sofas.jpg, wardrobes.jpg, tables.jpg, desks.jpg) and fell back to a
+   * broken-image icon. Rather than dress those up with an unrelated photo, we
+   * show a placeholder until the real images land.
+   */
   image?: ImageSourcePropType;
   price: number;
   description: string;
   category: string;
 };
+
+/** Icon shown in place of a missing product photo. */
+export function categoryIcon(category: string): AppIconName {
+  switch (category.toLowerCase()) {
+    case 'chair':
+      return 'chair';
+    case 'bed':
+      return 'bed';
+    case 'storage':
+      return 'bag';
+    default:
+      return 'table';
+  }
+}
 
 export const products: FurnitureProduct[] = [
   {
@@ -35,6 +57,7 @@ export const products: FurnitureProduct[] = [
     category: 'Bed',
   },
   {
+    // assets/images/table.jpeg is referenced by the Flutter app but missing.
     id: 'dining-table',
     name: 'Dining Table',
     price: 899.99,
@@ -69,25 +92,25 @@ export const trendingProducts: FurnitureProduct[] = [
     category: 'Chair',
   },
   {
+    // No wardrobe photo in the repo yet.
     id: 'trending-wardrobes',
     name: 'Wardrobes',
-    image: require('../../assets/images/divan.jpg'),
     price: 400,
     description: 'Spacious wardrobe with sliding doors and mirror.',
     category: 'Storage',
   },
   {
+    // No table photo in the repo yet.
     id: 'trending-tables',
     name: 'Tables',
-    image: require('../../assets/images/sofatop.jpeg'),
     price: 150,
     description: 'Dining table that seats six, with a solid wood finish.',
     category: 'Table',
   },
   {
+    // No desk photo in the repo yet.
     id: 'trending-desks',
     name: 'Desks',
-    image: require('../../assets/images/chair.jpeg'),
     price: 180,
     description: 'Office desk with drawers and cable management design.',
     category: 'Table',

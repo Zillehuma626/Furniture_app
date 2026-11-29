@@ -9,26 +9,26 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppIcon } from '../components/AppIcon';
+import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { BottomNavigation } from '../components/BottomNavigation';
-import { ProductCard } from '../components/ProductCard';
+import { ProductGrid } from '../components/ProductGrid';
 import { products } from '../constants/products';
-import { colors } from '../constants/theme';
+import { colors, fonts, radii, typography } from '../constants/theme';
 
-const categories = [
-  { title: 'Chair', icon: 'chair' as const },
-  { title: 'Table', icon: 'table' as const },
-  { title: 'Bed', icon: 'bed' as const },
+const categories: { title: string; icon: AppIconName }[] = [
+  { title: 'Chair', icon: 'chair' },
+  { title: 'Table', icon: 'table' },
+  { title: 'Bed', icon: 'bed' },
 ];
 
 export default function HomeScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const { width } = useWindowDimensions();
-  const cardWidth = (width - 64) / 2;
+
+  // Flutter opens a full-screen SearchDelegate that matches on name or
+  // category; here the same filter runs inline over the grid.
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return query
@@ -44,6 +44,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open cart"
+          hitSlop={8}
           onPress={() => router.push('/cart')}
           style={styles.headerButton}
         >
@@ -57,6 +58,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={searchOpen ? 'Close search' : 'Search products'}
+          hitSlop={8}
           onPress={() => {
             setSearchOpen((open) => !open);
             setSearch('');
@@ -73,6 +75,7 @@ export default function HomeScreen() {
           onChangeText={setSearch}
           placeholder="Search products"
           placeholderTextColor={colors.muted}
+          returnKeyType="search"
           style={styles.searchInput}
         />
       )}
@@ -88,7 +91,7 @@ export default function HomeScreen() {
                   params: { category: category.title },
                 })
               }
-              style={styles.category}
+              style={({ pressed }) => [styles.category, pressed && styles.pressed]}
             >
               <AppIcon name={category.icon} size={30} />
               <Text style={styles.categoryText}>{category.title}</Text>
@@ -109,13 +112,7 @@ export default function HomeScreen() {
         </ImageBackground>
         <Text style={styles.heading}>{search ? 'Search Results' : 'Products'}</Text>
         {filteredProducts.length > 0 ? (
-          <View style={styles.grid}>
-            {filteredProducts.map((product) => (
-              <View key={product.id} style={{ width: cardWidth }}>
-                <ProductCard product={product} />
-              </View>
-            ))}
-          </View>
+          <ProductGrid products={filteredProducts} />
         ) : (
           <Text style={styles.emptySearch}>No products found</Text>
         )}
@@ -143,10 +140,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 14,
     color: colors.black,
+    fontFamily: fonts.regular,
+    fontSize: 16,
     backgroundColor: colors.white,
     borderColor: colors.beige,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radii.input,
   },
   scrollContent: { paddingBottom: 18 },
   categories: {
@@ -164,36 +163,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
   },
-  categoryText: { color: colors.black, fontSize: 14 },
+  pressed: { opacity: 0.75 },
+  categoryText: { color: colors.black, fontFamily: fonts.regular, fontSize: 14 },
   banner: {
     height: 250,
     marginHorizontal: 16,
     marginVertical: 8,
     padding: 20,
-    borderRadius: 15,
+    borderRadius: radii.card,
     overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
-  bannerImage: { borderRadius: 15 },
+  bannerImage: { borderRadius: radii.card },
   bannerText: { gap: 10 },
-  bannerTitle: { color: colors.white, fontSize: 16, fontWeight: '700' },
-  bannerOffer: { color: colors.white, fontSize: 20, fontWeight: '700' },
+  bannerTitle: { color: colors.white, fontFamily: fonts.bold, fontSize: 16 },
+  bannerOffer: { color: colors.white, fontFamily: fonts.bold, fontSize: 20 },
   heading: {
+    ...typography.heading,
     marginHorizontal: 16,
     marginTop: 8,
     marginBottom: 12,
     color: colors.black,
-    fontSize: 22,
-    fontWeight: '700',
   },
-  grid: {
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 16,
+  emptySearch: {
+    margin: 20,
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 16,
+    textAlign: 'center',
   },
-  emptySearch: { margin: 20, color: colors.muted, textAlign: 'center' },
 });
