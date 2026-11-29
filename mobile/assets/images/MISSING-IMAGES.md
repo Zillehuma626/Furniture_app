@@ -1,14 +1,13 @@
 # Missing product images
 
-The Flutter app referenced seven images that were never added to the repo. It
-drew a broken-image icon in their place. The React Native port shows a
-category-icon placeholder instead, so the gap is visible rather than hidden
-behind an unrelated photo.
+Seven product images are referenced by the catalogue but were never added to
+the repo. The app shows a category-icon placeholder for them, so the gap is
+visible rather than hidden behind an unrelated photo.
 
 To fix a placeholder, drop the file in this folder and add the `image:` line
 back to the matching entry in `mobile/src/constants/products.ts`.
 
-| Product        | Expected file (Flutter) | Suggested name    | Entry in products.ts |
+| Product        | Expected file           | Suggested name    | Entry in products.ts |
 | -------------- | ----------------------- | ----------------- | -------------------- |
 | Dining Table   | `table.jpeg`            | `table.jpeg`      | `dining-table`       |
 | Trending: Wardrobes | `wardrobes.jpg`    | `wardrobe.jpeg`   | `trending-wardrobes` |

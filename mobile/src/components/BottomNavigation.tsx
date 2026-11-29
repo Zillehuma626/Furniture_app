@@ -8,7 +8,7 @@ type TabRoute = '/home' | '/trending' | '/custom-design' | '/profile';
 const tabs: { label: string; icon: AppIconName; route?: TabRoute }[] = [
   { label: 'Home', icon: 'home', route: '/home' },
   { label: 'Trends', icon: 'trends', route: '/trending' },
-  // The Flutter bottom bar has an AR tab that is not wired to a screen either.
+  // AR is not wired to a screen yet.
   { label: 'AR', icon: 'camera' },
   { label: 'Custom Design', icon: 'heart', route: '/custom-design' },
   { label: 'Profile', icon: 'profile', route: '/profile' },

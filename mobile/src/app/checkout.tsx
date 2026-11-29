@@ -25,7 +25,7 @@ type PaymentMethod = 'COD' | 'CreditCard';
 
 const NAME_PATTERN = /^[a-zA-Z\s]+$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Flutter accepted +44xxxxxxxxxx or 07xxxxxxxxx.
+// Accepts +44xxxxxxxxxx or 07xxxxxxxxx.
 const UK_PHONE_PATTERNS = [/^\+44\d{10}$/, /^07\d{9}$/];
 
 type Errors = Partial<

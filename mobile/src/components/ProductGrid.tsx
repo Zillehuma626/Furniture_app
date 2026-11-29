@@ -6,8 +6,7 @@ const GRID_PADDING = 16;
 const GRID_GAP = 16;
 
 /**
- * Two-column product grid matching the Flutter SliverGridDelegate
- * (crossAxisCount: 2, spacing 16, padding 16).
+ * Two-column product grid with 16pt padding and 16pt spacing.
  */
 export function ProductGrid({ products }: { products: FurnitureProduct[] }) {
   const { width } = useWindowDimensions();

@@ -5,11 +5,11 @@ import * as ImagePicker from 'expo-image-picker';
 /**
  * The profile photo.
  *
- * The Flutter screen saved the path the image picker handed back, which
- * points into a cache directory the OS is free to clear. Once it did, the
- * stored path pointed at nothing and the avatar silently broke. Here the
- * picked file is copied into the app's document directory first, which is
- * not purged, and only that copy's path is remembered.
+ * Keeping the path the image picker hands back is unsafe: it points into a
+ * cache directory the OS is free to clear, after which the stored path leads
+ * nowhere and the avatar silently breaks. Here the picked file is copied into
+ * the app's document directory first, which is not purged, and only that
+ * copy's path is remembered.
  *
  * The file name carries a timestamp so a newly chosen photo never reuses a
  * path React Native has already cached a bitmap for.
@@ -69,7 +69,7 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
 
 export async function pickFromLibrary(): Promise<PickResult> {
   // Asked for at the moment it is needed, rather than demanding camera and
-  // library access up front the way the Flutter screen did.
+  // library access up front.
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
     return {

@@ -27,8 +27,7 @@ export default function HomeScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
 
-  // Flutter opens a full-screen SearchDelegate that matches on name or
-  // category; here the same filter runs inline over the grid.
+  // Matches on name or category, filtering the grid inline.
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return query

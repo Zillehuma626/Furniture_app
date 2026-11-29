@@ -8,14 +8,14 @@ export const colors = {
   border: '#DED6CF',
   green: '#2E7D32',
   red: '#C62828',
-  /** AppTheme.primaryColor from the Flutter theme. */
+  /** Primary accent colour. */
   primary: '#00FFF5',
-  /** Scrim over the welcome photo: Flutter's Color.fromARGB(150, 0, 0, 0). */
+  /** Scrim over the welcome photo. */
   scrim: 'rgba(0, 0, 0, 0.588)',
 } as const;
 
 /**
- * Poppins, matching the Flutter app's GoogleFonts.poppinsTextTheme().
+ * Poppins, the app's typeface.
  * React Native has no synthetic bold for custom fonts, so pick the
  * family for the weight you want instead of using fontWeight.
  */
@@ -26,7 +26,7 @@ export const fonts = {
   bold: 'Poppins_700Bold',
 } as const;
 
-/** Text styles taken from the Flutter screens and AppTheme.textTheme. */
+/** Shared text styles. */
 export const typography = {
   /** Screen titles: "Hello Again!", "Welcome!" */
   title: { fontFamily: fonts.bold, fontSize: 28 },
@@ -34,13 +34,13 @@ export const typography = {
   heading: { fontFamily: fonts.bold, fontSize: 22 },
   subheading: { fontFamily: fonts.semiBold, fontSize: 18 },
   body: { fontFamily: fonts.regular, fontSize: 16 },
-  /** AppTheme.elevatedButtonTheme: fontSize 16, FontWeight.w600. */
+  /** Buttons: 16, semi-bold. */
   button: { fontFamily: fonts.semiBold, fontSize: 16 },
   label: { fontFamily: fonts.medium, fontSize: 14 },
   caption: { fontFamily: fonts.regular, fontSize: 13 },
 } as const;
 
-/** Corner radii used across the Flutter screens. */
+/** Corner radii used across the app. */
 export const radii = {
   input: 12,
   button: 20,
@@ -48,7 +48,7 @@ export const radii = {
   pill: 30,
 } as const;
 
-/** Flutter's Material elevation, approximated for both platforms. */
+/** Elevation 8, approximated for both platforms. */
 export const elevation8 = {
   elevation: 8,
   shadowColor: '#000000',

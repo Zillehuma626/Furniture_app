@@ -3,12 +3,11 @@ import type { ImageSourcePropType } from 'react-native';
 /**
  * The bed customiser, as data.
  *
- * In the Flutter screen the option labels lived in one list and their preview
- * images in a separate switch keyed by those labels, so the two could drift
- * apart silently. They did: the fabric list offered "Chenielle" while the
- * preview switch matched on "Chenille", so that option showed no preview at
- * all. Here each option carries its own preview, which makes that class of
- * mismatch impossible.
+ * Option labels and their preview images must not live in separate lists
+ * keyed by label, because the two drift apart silently. One list saying
+ * "Chenielle" while the lookup matches "Chenille" leaves that option with no
+ * preview at all. Here each option carries its own preview, which makes that
+ * class of mismatch impossible.
  */
 
 export type BedStepKey = 'base' | 'headboard' | 'size' | 'fabric' | 'color';
@@ -87,7 +86,7 @@ export const bedSteps: BedStep[] = [
     subtitle: 'Choose your bed size',
     summaryLabel: 'Size',
     // No photographs exist for the sizes, so this step shows an explicit
-    // "no preview" state rather than the empty grey box Flutter left behind.
+    // "no preview" state rather than an empty grey box.
     options: [
       { value: 'Single Bed' },
       { value: 'Small Double Bed' },
@@ -132,8 +131,8 @@ export const bedSteps: BedStep[] = [
       { value: 'Turquoise', swatch: '#40E0D0' },
       { value: 'Mustard', swatch: '#FFDB58' },
       { value: 'Steel', swatch: '#4682B4' },
-      // Flutter had this as Color(0x00c19a6b) - a 00 alpha channel, so the
-      // swatch rendered fully transparent instead of camel.
+      // Written with a leading 00 alpha channel this renders fully
+      // transparent instead of camel.
       { value: 'Camel', swatch: '#C19A6B' },
       { value: 'Lilac', swatch: '#B9AEDC' },
       { value: 'Maroon', swatch: '#800000' },
@@ -149,7 +148,7 @@ export const bedStepsByKey: Record<BedStepKey, BedStep> = Object.fromEntries(
 
 export type BedSelection = Record<BedStepKey, string>;
 
-/** The first option of each step, matching the Flutter initial state. */
+/** The first option of each step. */
 export const defaultSelection: BedSelection = Object.fromEntries(
   bedSteps.map((step) => [step.key, step.options[0].value]),
 ) as BedSelection;
@@ -159,7 +158,7 @@ export function findOption(key: BedStepKey, value: string): BedOption | undefine
 }
 
 /**
- * Fixed price, carried over from the Flutter screen. It does not vary with
+ * Fixed price. It does not vary with
  * the configuration, so a Super King in velvet costs the same as a single in
  * plush. Replace with real pricing when it exists.
  */

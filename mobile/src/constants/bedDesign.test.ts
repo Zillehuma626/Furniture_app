@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 /**
  * bedDesign.ts cannot be imported here: it calls require() on .jpeg assets,
  * which only Metro can resolve. So this reads it as text and checks the two
- * mistakes that actually shipped in the Flutter version.
+ * mistakes that have actually shipped before.
  *
  * Metro already fails the bundle on a missing asset, but it does so at build
  * time with a stack trace; these run in a second and say exactly what is
@@ -21,14 +21,14 @@ describe('bedDesign swatches', () => {
   const swatches = [...source.matchAll(/swatch:\s*'([^']*)'/g)].map((match) => match[1]);
 
   it('defines a swatch for every colour', () => {
-    // 19 colours, as in the Flutter list.
+    // 19 colours.
     assert.equal(swatches.length, 19);
   });
 
   it('uses opaque 6-digit hex only', () => {
-    // Flutter had Camel as Color(0x00c19a6b): a 00 alpha channel, so the
-    // swatch rendered fully transparent. An 8-digit or 3-digit value here
-    // would be just as silently wrong.
+    // A leading 00 alpha channel renders a swatch fully transparent rather
+    // than the colour named. An 8-digit or 3-digit value here would be just
+    // as silently wrong.
     for (const swatch of swatches) {
       assert.match(
         swatch,
@@ -68,8 +68,8 @@ describe('bedDesign options', () => {
   });
 
   it('spells the fabric consistently with its asset', () => {
-    // The Flutter fabric list offered "Chenielle" while the preview switch
-    // matched "Chenille", so that option silently had no preview.
+    // A fabric list offering "Chenielle" while the preview lookup matched
+    // "Chenille" would silently leave that option with no preview.
     assert.ok(values.includes('Chenielle'), 'expected the Chenielle fabric');
     assert.ok(
       source.includes('chenielle.jpeg'),
@@ -77,7 +77,7 @@ describe('bedDesign options', () => {
     );
     assert.ok(
       !values.includes('Chenille'),
-      'two spellings of Chenielle would reintroduce the Flutter mismatch',
+      'two spellings of Chenielle would reintroduce the preview mismatch',
     );
   });
 });

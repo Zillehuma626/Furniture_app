@@ -40,7 +40,7 @@ export default function RegisterScreen() {
         email: email.trim(),
         phone: phone.trim(),
       });
-      // Matches the Flutter flow: registering does not sign you in.
+      // Registering does not sign you in; the user is sent to login.
       Alert.alert('Success', 'Registration successful! Please log in.', [
         { text: 'OK', onPress: () => router.replace('/login') },
       ]);

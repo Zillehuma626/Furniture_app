@@ -15,7 +15,7 @@ export function ProductCard({ product }: { product: FurnitureProduct }) {
       onPress={() =>
         router.push({ pathname: '/product/[id]', params: { id: product.id } })
       }
-      // Flutter scales the card to 0.95 while held.
+      // Scales to 0.95 while held.
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {product.image ? (
@@ -55,7 +55,7 @@ export function ProductCard({ product }: { product: FurnitureProduct }) {
 
 const styles = StyleSheet.create({
   card: {
-    // Flutter's grid uses childAspectRatio: 0.75 (width / height).
+    // Cards are 0.75 as wide as they are tall.
     aspectRatio: 0.75,
     overflow: 'hidden',
     borderRadius: radii.input,

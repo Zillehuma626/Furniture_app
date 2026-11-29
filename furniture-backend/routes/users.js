@@ -118,8 +118,8 @@ router.post("/login", async (req, res) => {
 /**
  * Update the signed-in user's own profile.
  *
- * The Flutter edit screen only wrote to SharedPreferences, so changes never
- * reached the server and vanished on reinstall. The id comes from the token,
+ * Profile edits previously stayed on the device, so they never reached the
+ * server and vanished on reinstall. The id comes from the token,
  * so one account cannot edit another.
  *
  * Email is accepted but checked for uniqueness, because it is the sign-in

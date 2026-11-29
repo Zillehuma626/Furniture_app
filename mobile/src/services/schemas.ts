@@ -77,9 +77,8 @@ export const emptySchema = z.unknown();
  *
  * PCI DSS forbids retaining the CVV at all once a payment is authorised, and
  * a plaintext PAN sitting on the device is precisely the data an attacker
- * wants. The Flutter app wrote both into SharedPreferences, unencrypted. This
- * port keeps only what the UI needs to show and identify a card; the digits
- * are used for validation while typing and then discarded.
+ * wants. This app keeps only what the UI needs to show and identify a card;
+ * the digits are used for validation while typing and then discarded.
  *
  * Taking a real payment needs a gateway (Stripe and the like) that exchanges
  * the card for a token - which is what furniture-backend's Card model already
@@ -90,7 +89,7 @@ export const savedCardSchema = z.object({
   brand: z.enum(['visa', 'mastercard', 'amex', 'unknown']),
   last4: z.string().regex(/^\d{4}$/),
   holder: z.string().min(1),
-  /** MM/YY. Obsolete on modern cards, kept because the Flutter form had it. */
+  /** MM/YY. Obsolete on modern cards, kept for parity with printed cards. */
   validFrom: z.string().optional(),
   /** MM/YY. */
   expiry: z.string().regex(/^\d{2}\/\d{2}$/),

@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   description: {
     fontFamily: fonts.regular,
     fontSize: 16,
-    // Flutter sets height: 1.4 on this TextStyle.
+    // 1.4x line height.
     lineHeight: 22.4,
     color: colors.black,
     marginTop: 8,

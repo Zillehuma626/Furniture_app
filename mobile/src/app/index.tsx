@@ -21,9 +21,8 @@ export default function WelcomeScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.spacer} />
         <Text style={styles.title}>Discover your Dream{'\n'}furniture here</Text>
-        {/* Flutter anchors these with Positioned(left: 55) / Positioned(right: 55)
-            inside a 55pt Stack, so they overlap in the middle. Sign In is the
-            second child, so it paints on top of Register. */}
+        {/* Anchored 55pt in from each edge so they overlap in the middle.
+            Sign In is rendered second, so it paints on top of Register. */}
         <View style={styles.buttonRow}>
           <Pressable
             accessibilityRole="button"

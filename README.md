@@ -7,9 +7,6 @@ A furniture shopping app. Two packages:
 | `mobile/`            | React Native app, Expo SDK 58, expo-router     |
 | `furniture-backend/` | Express + MongoDB API                          |
 
-The app was originally written in Flutter. That code has been fully ported and
-removed; the history is in git if you need to look something up.
-
 ## Running it
 
 Both halves need to be running, in two terminals.

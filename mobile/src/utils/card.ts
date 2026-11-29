@@ -10,8 +10,8 @@ export function digitsOnly(value: string): string {
 }
 
 /**
- * Luhn checksum. The Flutter form only checked for 16 digits, which accepts
- * any mistyped number of the right length and rejects every 15 digit Amex.
+ * Luhn checksum. A bare 16-digit length check accepts any mistyped number of
+ * the right length and rejects every 15 digit Amex.
  */
 export function passesLuhn(digits: string): boolean {
   if (digits.length < 12 || !/^\d+$/.test(digits)) {

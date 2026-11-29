@@ -21,7 +21,7 @@ export function login(credentials: Credentials): Promise<AuthResponse> {
 /**
  * POST /api/users/register. The backend returns a token here too, but the
  * app deliberately does not sign the user in - it sends them to the login
- * screen, matching the original Flutter flow.
+ * screen.
  */
 export function register(registration: Registration): Promise<AuthResponse> {
   return http.post('/users/register', registration, authResponseSchema, { auth: false });
@@ -40,8 +40,8 @@ const profileResponseSchema = z.object({
 });
 
 /**
- * PUT /api/users/me. The Flutter edit screen only wrote to
- * SharedPreferences, so changes never reached the server.
+ * PUT /api/users/me. Profile edits are saved on the server rather than
+ * only on the device.
  */
 export async function updateProfile(update: ProfileUpdate) {
   const response = await http.put('/users/me', update, profileResponseSchema);

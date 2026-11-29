@@ -71,8 +71,8 @@ router.post("/", protect, async (req, res) => {
  * The signed-in user's order history, newest first.
  *
  * Scoped to req.user, so one account can never read another's orders.
- * The Flutter app had an "Order History" row that only showed a snackbar;
- * there was no route behind it.
+ * The profile screen previously had an Order History row with no route
+ * behind it.
  */
 router.get("/", protect, async (req, res) => {
   try {
