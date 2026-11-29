@@ -20,7 +20,7 @@ import { colors } from '../constants/theme';
 void SplashScreen.preventAutoHideAsync();
 
 function Navigation() {
-  const { isReady } = useAuth();
+  const { isReady, isAuthenticated } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -51,7 +51,37 @@ function Navigation() {
           contentStyle: { backgroundColor: colors.background },
           animation: 'slide_from_right',
         }}
-      />
+      >
+        {/*
+          Splitting the routes by sign-in state is what keeps the welcome and
+          login screens out of the stack once somebody is signed in. Before
+          this, index (the Register / Sign In screen) sat permanently at the
+          bottom of the stack, so backing out of any screen eventually landed
+          there.
+        */}
+        <Stack.Protected guard={!isAuthenticated} redirectTo="/home">
+          <Stack.Screen name="index" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="register" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={isAuthenticated} redirectTo="/">
+          <Stack.Screen name="home" />
+          <Stack.Screen name="trending" />
+          <Stack.Screen name="custom-design" />
+          <Stack.Screen name="custom-design-summary" />
+          <Stack.Screen name="profile" />
+          <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="order-history" />
+          <Stack.Screen name="credit-cards" />
+          <Stack.Screen name="card-form" />
+          <Stack.Screen name="cart" />
+          <Stack.Screen name="checkout" />
+          <Stack.Screen name="order-confirmation" />
+          <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="category/[category]" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }

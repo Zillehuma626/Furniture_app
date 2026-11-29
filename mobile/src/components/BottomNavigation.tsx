@@ -34,7 +34,12 @@ export function BottomNavigation() {
                 return;
               }
               if (tab.route !== pathname) {
-                router.replace(tab.route);
+                // navigate, not replace. replace tore the current screen out
+                // of the stack, so after switching tabs the only thing left
+                // underneath was the welcome screen and back landed there.
+                // navigate returns to an existing entry instead of stacking
+                // a duplicate.
+                router.navigate(tab.route);
               }
             }}
             style={styles.tab}

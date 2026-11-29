@@ -10,7 +10,9 @@ export function ScreenHeader({ title }: { title: string }) {
         accessibilityRole="button"
         accessibilityLabel="Go back"
         hitSlop={8}
-        onPress={() => router.back()}
+        // Opened directly with nothing beneath it, back() would do nothing at
+        // all and the button would look broken, so fall back to home.
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       >
         <AppIcon name="back" size={24} color={colors.white} />
       </Pressable>
