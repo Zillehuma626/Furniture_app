@@ -1,5 +1,6 @@
 import { http } from './http';
-import { authResponseSchema, type AuthResponse } from './schemas';
+import { z } from 'zod';
+import { authResponseSchema, userSchema, type AuthResponse } from './schemas';
 
 export type Credentials = {
   email: string;
@@ -24,4 +25,25 @@ export function login(credentials: Credentials): Promise<AuthResponse> {
  */
 export function register(registration: Registration): Promise<AuthResponse> {
   return http.post('/users/register', registration, authResponseSchema, { auth: false });
+}
+
+export type ProfileUpdate = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+};
+
+const profileResponseSchema = z.object({
+  message: z.string().optional(),
+  user: userSchema,
+});
+
+/**
+ * PUT /api/users/me. The Flutter edit screen only wrote to
+ * SharedPreferences, so changes never reached the server.
+ */
+export async function updateProfile(update: ProfileUpdate) {
+  const response = await http.put('/users/me', update, profileResponseSchema);
+  return response.user;
 }

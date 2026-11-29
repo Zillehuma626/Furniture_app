@@ -35,7 +35,14 @@
           "backgroundColor": "#000000"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mosfurex uses your photos so you can set a profile picture.",
+          "cameraPermission": "Mosfurex uses the camera so you can take a profile picture."
+        }
+      ]
     ]
   }
 }

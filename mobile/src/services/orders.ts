@@ -1,5 +1,5 @@
 import { http } from './http';
-import { orderSchema, type Order, type OrderItem } from './schemas';
+import { orderListSchema, orderSchema, type Order, type OrderItem } from './schemas';
 
 export type PlaceOrderInput = {
   name: string;
@@ -20,4 +20,9 @@ export type PlaceOrderInput = {
  */
 export function placeOrder(input: PlaceOrderInput): Promise<Order> {
   return http.post('/orders', input, orderSchema);
+}
+
+/** GET /api/orders - the signed-in user's order history, newest first. */
+export function getMyOrders(signal?: AbortSignal): Promise<Order[]> {
+  return http.get('/orders', orderListSchema, { signal });
 }

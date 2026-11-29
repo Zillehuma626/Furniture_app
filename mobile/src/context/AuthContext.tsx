@@ -27,7 +27,8 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: authApi.Registration) => Promise<void>;
   signOut: () => Promise<void>;
-  updateUser: (user: UserProfile) => Promise<void>;
+  /** Saves to the backend, then persists what the server echoes back. */
+  updateProfile: (update: authApi.ProfileUpdate) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -140,9 +141,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       signOut: clearSession,
 
-      updateUser: async (updatedUser) => {
-        await SecureStore.setItemAsync(USER_KEY, JSON.stringify(updatedUser));
-        setUser(updatedUser);
+      updateProfile: async (update) => {
+        // Trust the server's copy rather than the form's, so the stored
+        // profile always matches what was actually saved.
+        const saved = await authApi.updateProfile(update);
+        await SecureStore.setItemAsync(USER_KEY, JSON.stringify(saved));
+        setUser(saved);
       },
     }),
     [token, user, isReady, saveSession, clearSession],
